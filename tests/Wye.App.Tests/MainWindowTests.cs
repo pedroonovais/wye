@@ -147,6 +147,77 @@ public sealed class MainWindowTests : IDisposable
         vm.Dispose();
     }
 
+    /// <summary>
+    /// Paridade dos painéis depois da divisão do ViewModel: alternar preparado/não preparado,
+    /// criar e trocar de branch, publicar/fetch/pull e a atualização automática pelo watcher.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Branches_remotes_and_watcher_through_the_panels()
+    {
+        var git = await GitLocator.CreateRunnerAsync();
+        var repoPath = Path.Combine(_root, "demo");
+        var repo = await GitRepository.InitAsync(git, repoPath);
+        foreach (var (k, v) in new[] { ("user.name", "Demo"), ("user.email", "demo@example.com"), ("commit.gpgsign", "false") })
+        {
+            await git.RunAsync(repoPath, ["config", k, v]);
+        }
+
+        await File.WriteAllTextAsync(Path.Combine(repoPath, "a.txt"), "um\n");
+        await repo.StageFilesAsync(["a.txt"]);
+        await repo.CommitAsync("Inicial");
+        var bare = Path.Combine(_root, "remote.git");
+        await git.RunAsync(_root, ["init", "--bare", "-b", "main", bare]);
+        await repo.AddRemoteAsync("origin", bare);
+
+        var store = new RepositoryStore(Path.Combine(_root, "wye.db"));
+        store.Add(repoPath);
+        var vm = new MainWindowViewModel(store);
+        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 800 };
+        window.Show();
+        await vm.InitializeAsync();
+        await WaitUntil(() => vm.Branches.BranchName == "main" && vm.Branches.HasRemote, "branch main com remoto");
+        Assert.True(vm.Changes.IsClean);
+        Assert.Equal("Publicar branch", vm.Branches.PushLabel);
+
+        // Publica (push --set-upstream), depois fetch e pull sem novidades.
+        await vm.Branches.PushCommand.ExecuteAsync(null);
+        await WaitUntil(() => vm.Branches.HasUpstream, "branch publicada");
+        Assert.Null(vm.Runner.ErrorText);
+        Assert.Equal("Nada para enviar", vm.Branches.PushDetail);
+        await vm.Branches.FetchCommand.ExecuteAsync(null);
+        await vm.Branches.PullCommand.ExecuteAsync(null);
+        Assert.Null(vm.Runner.ErrorText);
+        Assert.Equal("Nada para receber", vm.Branches.PullDetail);
+
+        // Watcher: editar o arquivo fora do app atualiza a lista sozinho.
+        await File.WriteAllTextAsync(Path.Combine(repoPath, "a.txt"), "um\ndois\n");
+        await WaitUntil(() => vm.Changes.Files.Count == 1, "watcher detectou a mudança");
+        Assert.False(vm.Changes.IsClean);
+
+        vm.Changes.SelectedFile = vm.Changes.Files[0];
+        await WaitUntil(() => vm.Diff.Lines.Count > 0 && vm.Changes.CanStageLines, "diff não preparado");
+        vm.Changes.ShowStaged = true;
+        await WaitUntil(() => vm.Diff.Message is not null && !vm.Changes.CanUnstageLines, "lado preparado vazio");
+        Assert.EndsWith("(preparado)", vm.Diff.Title, StringComparison.Ordinal);
+        vm.Changes.ShowStaged = false;
+        await WaitUntil(() => vm.Diff.Title?.EndsWith("(não preparado)", StringComparison.Ordinal) == true, "volta ao não preparado");
+
+        // Cria uma branch (vira a atual) e volta para main pela lista.
+        vm.Branches.NewBranchName = "topico";
+        await vm.Branches.CreateBranchCommand.ExecuteAsync(null);
+        await WaitUntil(() => vm.Branches.BranchName == "topico", "branch criada e atual");
+        Assert.Equal(string.Empty, vm.Branches.NewBranchName);
+        Assert.Equal("Fazer commit em topico", vm.Branches.CommitButtonText);
+
+        vm.Branches.SelectedBranch = vm.Branches.Items.Single(b => b.Name == "main");
+        await WaitUntil(() => vm.Branches.BranchName == "main" && vm.Runner.IsIdle, "de volta à main");
+        Assert.Null(vm.Runner.ErrorText);
+        Save(window, "4-branches.png");
+
+        window.Close();
+        vm.Dispose();
+    }
+
     [AvaloniaFact]
     public async Task Shows_welcome_screen_without_repositories()
     {
