@@ -23,7 +23,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private BackgroundFetcher? _fetcher;
     private int _refreshGeneration;
 
-    public MainWindowViewModel(RepositoryStore store)
+    public MainWindowViewModel(RepositoryStore store, IGitHubCli? gitHub = null)
     {
         _store = store;
         Runner = new GitOperationRunner(RefreshAsync);
@@ -31,6 +31,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Branches = new BranchesViewModel(Runner, () => _repo);
         History = new HistoryViewModel(Runner, Diff, () => _repo);
         Changes = new ChangesViewModel(Runner, Diff, Branches, () => _repo);
+        Publish = new PublishRepositoryViewModel(
+            Runner,
+            () => _repo,
+            () => SelectedRepository?.Name,
+            gitHub ?? GitHubCli.CreateDefault());
     }
 
     /// <summary>Fornecido pela View: abre o seletor de pastas do sistema.</summary>
@@ -41,6 +46,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public ChangesViewModel Changes { get; }
     public HistoryViewModel History { get; }
     public BranchesViewModel Branches { get; }
+    public PublishRepositoryViewModel Publish { get; }
 
     public ObservableCollection<SavedRepository> Repositories { get; } = [];
 
@@ -86,6 +92,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _watcher = null;
         _fetcher = null;
         _repo = null;
+        Publish.Close();
         Diff.Clear();
         Changes.Clear();
         History.Clear();
