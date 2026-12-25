@@ -82,6 +82,7 @@
     </Style>
   </Window.Styles>
 
+  <Panel>
   <DockPanel>
     <!-- ============================================================ barra de ferramentas -->
     <Border DockPanel.Dock="Top" Height="56" Background="{DynamicResource SurfaceSunken}"
@@ -189,33 +190,48 @@
         <!-- Ações remotas, à direita -->
         <Border DockPanel.Dock="Right" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1,0,0,0"
                 IsEnabled="{Binding HasRepository}">
-          <StackPanel Orientation="Horizontal" IsEnabled="{Binding Branches.HasRemote}">
-            <Button Classes="cell" Width="200" Command="{Binding Branches.PullCommand}" IsEnabled="{Binding Runner.IsIdle}"
-                    ToolTip.Tip="git pull: traz os commits do remoto para este branch">
+          <Panel>
+            <Button x:Name="PublishRepositoryButton" Classes="cell" Width="264" BorderThickness="0"
+                    Command="{Binding Publish.OpenCommand}" IsEnabled="{Binding Runner.IsIdle}"
+                    IsVisible="{Binding !Branches.HasRemote}"
+                    ToolTip.Tip="Criar repositório remoto no GitHub ou conectar uma URL de remoto existente">
               <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                <Viewbox Classes="icon"><Canvas Width="24" Height="24"><Path Classes="glyph" Data="{StaticResource IconArrowDown}" /></Canvas></Viewbox>
+                <Viewbox Classes="icon"><Canvas Width="24" Height="24"><Path Classes="glyph" Data="{StaticResource IconUpload}" Stroke="{DynamicResource Accent}" /></Canvas></Viewbox>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock Classes="strong" Text="Pull" />
-                  <TextBlock Classes="caption" Text="{Binding Branches.PullDetail}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="strong" Text="Publicar repositório" />
+                  <TextBlock Classes="caption" Text="GitHub ou remoto manual" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
               </Grid>
             </Button>
-            <Button Classes="cell" Width="200" Command="{Binding Branches.PushCommand}" IsEnabled="{Binding Runner.IsIdle}"
-                    ToolTip.Tip="git push: envia os seus commits para o remoto">
-              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                <Viewbox Classes="icon"><Canvas Width="24" Height="24"><Path Classes="glyph" Data="{StaticResource IconArrowUp}" /></Canvas></Viewbox>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock Classes="strong" Text="{Binding Branches.PushLabel}" />
-                  <TextBlock Classes="caption" Text="{Binding Branches.PushDetail}" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-              </Grid>
-            </Button>
-            <Button Classes="cell" Width="56" BorderThickness="0" HorizontalContentAlignment="Center" Padding="0"
-                    Command="{Binding Branches.FetchCommand}" IsEnabled="{Binding Runner.IsIdle}"
-                    ToolTip.Tip="Fetch: busca as novidades do remoto sem mudar seus arquivos">
-              <Viewbox Classes="icon"><Canvas Width="24" Height="24"><Path Classes="glyph" Data="{StaticResource IconRefresh}" Stroke="{DynamicResource Text}" /></Canvas></Viewbox>
-            </Button>
-          </StackPanel>
+
+            <StackPanel x:Name="RemoteActionsPanel" Orientation="Horizontal" IsVisible="{Binding Branches.HasRemote}">
+              <Button Classes="cell" Width="200" Command="{Binding Branches.PullCommand}" IsEnabled="{Binding Runner.IsIdle}"
+                      ToolTip.Tip="git pull: traz os commits do remoto para este branch">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <Viewbox Classes="icon"><Canvas Width="24" Height="24"><Path Classes="glyph" Data="{StaticResource IconArrowDown}" /></Canvas></Viewbox>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Classes="strong" Text="Pull" />
+                    <TextBlock Classes="caption" Text="{Binding Branches.PullDetail}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+              <Button Classes="cell" Width="200" Command="{Binding Branches.PushCommand}" IsEnabled="{Binding Runner.IsIdle}"
+                      ToolTip.Tip="git push: envia os seus commits para o remoto">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <Viewbox Classes="icon"><Canvas Width="24" Height="24"><Path Classes="glyph" Data="{StaticResource IconArrowUp}" /></Canvas></Viewbox>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Classes="strong" Text="{Binding Branches.PushLabel}" />
+                    <TextBlock Classes="caption" Text="{Binding Branches.PushDetail}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+              <Button Classes="cell" Width="56" BorderThickness="0" HorizontalContentAlignment="Center" Padding="0"
+                      Command="{Binding Branches.FetchCommand}" IsEnabled="{Binding Runner.IsIdle}"
+                      ToolTip.Tip="Fetch: busca as novidades do remoto sem mudar seus arquivos">
+                <Viewbox Classes="icon"><Canvas Width="24" Height="24"><Path Classes="glyph" Data="{StaticResource IconRefresh}" Stroke="{DynamicResource Text}" /></Canvas></Viewbox>
+              </Button>
+            </StackPanel>
+          </Panel>
         </Border>
 
         <Panel />
@@ -462,4 +478,102 @@
       </Grid>
     </Panel>
   </DockPanel>
+
+  <!-- ============================================================ publicar repositório -->
+  <Border x:Name="PublishModalOverlay" Background="{DynamicResource Scrim}" IsVisible="{Binding Publish.IsOpen}">
+    <Border Width="460" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24" CornerRadius="10"
+            Background="{DynamicResource SurfaceRaised}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+      <StackPanel Spacing="16">
+        <DockPanel>
+          <Border DockPanel.Dock="Right" Background="{DynamicResource SurfaceHover}" CornerRadius="6" Padding="2" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button x:Name="PublishGitHubTabButton" Classes="segment"
+                      Classes.active="{Binding Publish.IsGitHubMode}"
+                      Command="{Binding Publish.SelectGitHubModeCommand}" Content="GitHub" />
+              <Button x:Name="PublishManualTabButton" Classes="segment"
+                      Classes.active="{Binding Publish.IsManualMode}"
+                      Command="{Binding Publish.SelectManualModeCommand}" Content="URL manual" />
+            </StackPanel>
+          </Border>
+          <TextBlock Classes="heading" FontSize="16" Text="Publicar repositório" VerticalAlignment="Center" />
+        </DockPanel>
+
+        <!-- Modo GitHub -->
+        <StackPanel Spacing="12" IsVisible="{Binding Publish.IsGitHubMode}">
+          <TextBlock Classes="muted" Text="Verificando conta do GitHub CLI…"
+                     IsVisible="{Binding Publish.IsLoadingAccount}" />
+
+          <Border Background="{DynamicResource SurfaceSunken}" BorderBrush="{DynamicResource BorderSubtle}"
+                  BorderThickness="1" CornerRadius="6" Padding="12"
+                  IsVisible="{Binding Publish.HasAccountUnavailable}">
+            <StackPanel Spacing="10">
+              <SelectableTextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="{Binding Publish.AccountUnavailableMessage, FallbackValue=''}" />
+              <Button x:Name="UseManualUrlButton" HorizontalAlignment="Left" Content="Usar URL manual"
+                      Command="{Binding Publish.SelectManualModeCommand}" />
+            </StackPanel>
+          </Border>
+
+          <StackPanel Spacing="12" IsVisible="{Binding Publish.IsAccountReady}"
+                      IsEnabled="{Binding !Publish.IsCreatingRemote}">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="caption" Text="Conta ou organização" />
+              <ComboBox x:Name="PublishOwnerComboBox" HorizontalAlignment="Stretch" MinHeight="32"
+                        ItemsSource="{Binding Publish.Owners}"
+                        SelectedItem="{Binding Publish.SelectedOwner}" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+              <TextBlock Classes="caption" Text="Nome" />
+              <TextBox x:Name="PublishNameTextBox" Watermark="nome-do-repositorio"
+                       Text="{Binding Publish.RepositoryName}" MaxLength="100" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+              <TextBlock Classes="caption" Text="Descrição (opcional)" />
+              <TextBox x:Name="PublishDescriptionTextBox" Watermark="Breve resumo do projeto"
+                       Text="{Binding Publish.Description}" MaxLength="350" />
+            </StackPanel>
+
+            <CheckBox x:Name="PublishPrivateCheckBox" Content="Manter este código privado"
+                      IsChecked="{Binding Publish.IsPrivate}" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Modo URL manual -->
+        <StackPanel Spacing="12" IsVisible="{Binding Publish.IsManualMode}">
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Conecte este repositório local a um remoto vazio já criado no GitHub, GitLab ou outro servidor Git." />
+          <StackPanel Spacing="4">
+            <TextBlock Classes="caption" Text="URL do remoto (origin)" />
+            <TextBox x:Name="PublishRemoteUrlTextBox" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                     Watermark="https://github.com/usuario/repositorio.git"
+                     Text="{Binding Publish.RemoteUrl}" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Erro dentro do modal -->
+        <Border Background="{DynamicResource DiffRemovedBg}" BorderBrush="{DynamicResource BorderSubtle}"
+                BorderThickness="1" CornerRadius="6" Padding="12,8"
+                IsVisible="{Binding Publish.HasModalError}">
+          <SelectableTextBlock Foreground="{DynamicResource DiffRemovedText}" TextWrapping="Wrap"
+                               Text="{Binding Publish.ModalErrorText, FallbackValue=''}" />
+        </Border>
+
+        <!-- Rodapé -->
+        <DockPanel Margin="0,4,0,0">
+          <TextBlock Classes="caption" VerticalAlignment="Center"
+                     Text="Criando repositório no GitHub…"
+                     IsVisible="{Binding Publish.IsCreatingRemote}" />
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button x:Name="PublishCancelButton" Content="Cancelar"
+                    Command="{Binding Publish.CancelCommand}" IsCancel="True" />
+            <Button x:Name="PublishConfirmButton" Classes="primary" Content="Publicar repositório"
+                    Command="{Binding Publish.ConfirmCommand}" IsDefault="True" />
+          </StackPanel>
+        </DockPanel>
+      </StackPanel>
+    </Border>
+  </Border>
+  </Panel>
 </Window>

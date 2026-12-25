@@ -39,6 +39,7 @@
           <SolidColorBrush x:Key="StatusModified" Color="#9A5B00" />
           <SolidColorBrush x:Key="StatusRenamed" Color="#2459C9" />
           <SolidColorBrush x:Key="StatusConflict" Color="#C2410C" />
+          <SolidColorBrush x:Key="Scrim" Color="#15171E" Opacity="0.35" />
 
           <!-- Chaves do FluentTheme apontadas para os tokens -->
           <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#0D7F3F" />
@@ -93,6 +94,7 @@
           <SolidColorBrush x:Key="StatusModified" Color="#F0B44C" />
           <SolidColorBrush x:Key="StatusRenamed" Color="#7AA7FF" />
           <SolidColorBrush x:Key="StatusConflict" Color="#FF8A4C" />
+          <SolidColorBrush x:Key="Scrim" Color="#000000" Opacity="0.55" />
 
           <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#3BD68A" />
           <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="Transparent" />
@@ -311,8 +313,8 @@
       <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
     </Style>
 
-    <!-- Controle segmentado: Não preparadas | Preparadas -->
-    <Style Selector="ToggleButton.segment">
+    <!-- Controle segmentado: Não preparadas | Preparadas, GitHub | URL manual -->
+    <Style Selector="ToggleButton.segment, Button.segment">
       <Setter Property="MinHeight" Value="28" />
       <Setter Property="Padding" Value="10,0" />
       <Setter Property="FontWeight" Value="Normal" />
@@ -322,15 +324,18 @@
       <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
     </Style>
     <Style Selector="ToggleButton.segment:checked /template/ ContentPresenter#PART_ContentPresenter,
-                     ToggleButton.segment:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                     ToggleButton.segment:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.segment.active /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.segment.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource Surface}" />
       <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
       <Setter Property="Foreground" Value="{DynamicResource Text}" />
     </Style>
-    <Style Selector="ToggleButton.segment:checked">
+    <Style Selector="ToggleButton.segment:checked, Button.segment.active">
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
-    <Style Selector="ToggleButton.segment:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="ToggleButton.segment:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.segment:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
 

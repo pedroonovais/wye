@@ -16,6 +16,7 @@ o resto: app nativo em vez de Electron, git do sistema, atualização automátic
 - Commit com resumo e descrição (`git commit -F - --cleanup=strip`).
 - Histórico com os arquivos e o diff de cada commit.
 - Branches: trocar (inclusive para uma branch remota), criar e ver ahead/behind.
+- **Publicar repositório:** criar o repositório remoto no GitHub (conta pessoal ou organização, público ou privado) usando o `gh` CLI do sistema ou conectar uma URL de remoto manual, já enviando a branch inicial.
 - Fetch, pull e push. Branch sem upstream é publicada com `--set-upstream`.
 - Atualização automática quando arquivos mudam (`FileSystemWatcher`) e fetch em segundo plano a cada ~1 h.
 
@@ -27,6 +28,7 @@ git (ex.: `gh auth setup-git`, Git Credential Manager, chave SSH no `ssh-agent`)
 
 - .NET SDK 10
 - git 2.30 ou mais novo no `PATH`. Para usar outro executável, defina `WYE_GIT=/caminho/do/git`.
+- Opcional: GitHub CLI (`gh`) autenticado (`gh auth login`) para criar repositórios novos direto no GitHub (`WYE_GH=/caminho/do/gh` para apontar outro binário).
 
 ## Executar e testar
 
